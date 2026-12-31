@@ -24,7 +24,7 @@ How each unattended work session runs, and what is left for v1. The Notion board
       answers in the chat completions format. Holds the OpenRouter key as a secret, tries the
       next free model when one is busy, limits each phone to a set number of questions a day,
       caps request size, and stores no messages. Tests run locally; no deploying.
-- [ ] 11 Voice questions: a microphone button on the chat screen when the message box is
+- [x] 11 Voice questions: a microphone button on the chat screen when the message box is
       empty, in English and Hindi, as in the approved design.
 - [ ] 12 Report a wrong answer: a flag on each answer that opens an email or a GitHub issue
       with the text filled in for the person to review and send. Nothing is sent by itself.
@@ -45,3 +45,5 @@ How each unattended work session runs, and what is left for v1. The Notion board
 
 - 2026-12-31: chat, memory, settings, own API key, automatic checks.
 - 2026-12-31: free AI server, tested locally with stand-in models; not deployed.
+- 2026-12-31: voice questions (not yet tried on a phone); answers shown as plain text; Hinglish
+  questions get Hinglish answers.

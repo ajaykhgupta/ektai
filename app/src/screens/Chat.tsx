@@ -3,21 +3,30 @@ import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import type { Message } from '../core/types.ts';
 import { bodySize, Button, color, Icon, IconButton, s, T } from '../ui';
 import type { AppState } from '../useApp';
+import { useVoice } from '../useVoice';
 
 type Props = { app: AppState; onMemory: () => void; onSettings: () => void };
 
 export function Chat({ app, onMemory, onSettings }: Props) {
   const { t, messages, busy, error, settings } = app;
   const [draft, setDraft] = useState('');
+  const voice = useVoice(settings.lang, setDraft);
   const size = bodySize(settings.size);
   const last = messages[messages.length - 1];
   const waiting = last?.role === 'user' && !busy;
-  const canSend = draft.trim().length > 0 && !busy;
+  const canSend = draft.trim().length > 0 && !busy && !voice.listening;
+  const canTalk = voice.listening || (!draft.trim() && !busy);
 
   const send = () => {
     if (!canSend) return;
     app.send(draft);
     setDraft('');
+  };
+
+  const talk = () => {
+    if (voice.listening) return voice.stop();
+    app.hush();
+    voice.start();
   };
 
   const bubble = ({ item: m }: { item: Message }) => {
@@ -74,13 +83,26 @@ export function Chat({ app, onMemory, onSettings }: Props) {
         <FlatList inverted data={[...messages].reverse()} keyExtractor={(m) => String(m.id)} renderItem={bubble}
           ListHeaderComponent={status} contentContainerStyle={c.list} keyboardShouldPersistTaps="handled" />
       )}
+      {voice.problem && (
+        <T size={size - 2} tone={color.quiet} accessibilityLiveRegion="polite" style={c.voiceProblem}>
+          {t.voiceProblems[voice.problem]}
+        </T>
+      )}
       <View style={c.footer}>
-        <TextInput value={draft} onChangeText={setDraft} placeholder={t.typeHere} accessibilityLabel={t.typeHere}
+        <TextInput value={draft} onChangeText={(text) => { setDraft(text); voice.clearProblem(); }}
+          placeholder={voice.listening ? t.listening : t.typeHere} editable={!voice.listening} accessibilityLabel={t.typeHere}
           placeholderTextColor={color.quiet} multiline style={[s.input, c.input, { fontSize: size }]} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t.send} accessibilityState={{ disabled: !canSend }}
-          disabled={!canSend} onPress={send} style={[c.send, !canSend && { backgroundColor: color.line }]}>
-          <Icon name="send" size={30} />
-        </Pressable>
+        {canTalk ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={voice.listening ? t.stopListening : t.speakQuestion}
+            onPress={talk} style={[c.send, voice.listening && { backgroundColor: color.brand }]}>
+            <Icon name={voice.listening ? 'stop' : 'mic'} size={30} tone={voice.listening ? color.white : color.ink} />
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={t.send} accessibilityState={{ disabled: !canSend }}
+            disabled={!canSend} onPress={send} style={[c.send, !canSend && { backgroundColor: color.line }]}>
+            <Icon name="send" size={30} />
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -105,6 +127,7 @@ const c = StyleSheet.create({
     flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingVertical: 12, paddingHorizontal: 16,
     borderTopWidth: 1, borderTopColor: color.line,
   },
+  voiceProblem: { paddingHorizontal: 20, paddingVertical: 8 },
   input: { flex: 1, maxHeight: 160, borderRadius: 28, paddingHorizontal: 20, paddingTop: 13, paddingBottom: 13 },
   send: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: color.accent },
 });

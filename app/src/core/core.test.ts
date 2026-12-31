@@ -46,6 +46,11 @@ test('memory tags are stored and hidden from the person', () => {
   assert.equal(parseReply('Use [[brackets]] freely').text, 'Use [[brackets]] freely');
 });
 
+test('markdown is shown as plain text, and sums are left alone', () => {
+  const { text } = parseReply('## Steps\n**1. Open** the app\n* Tap **HD**\n- Send\n2 * 3 * 4 = 24');
+  assert.equal(text, 'Steps\n1. Open the app\n• Tap HD\n• Send\n2 * 3 * 4 = 24');
+});
+
 test('memories are replaced and never repeated', () => {
   let n = 0;
   const id = () => String(++n);

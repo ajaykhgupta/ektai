@@ -27,7 +27,14 @@
     "plugins": [
       "expo-sqlite",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Ektai uses the microphone so you can ask by voice.",
+          "speechRecognitionPermission": "Ektai turns your voice into text for your question."
+        }
+      ]
     ]
   }
 }

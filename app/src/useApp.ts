@@ -66,6 +66,11 @@ export function useApp() {
     });
   }, [speaking]);
 
+  const hush = useCallback(() => {
+    Speech.stop();
+    setSpeaking(null);
+  }, []);
+
   const answer = useCallback(async (history: Message[]) => {
     const mine = round.current;
     setBusy(true);
@@ -126,7 +131,7 @@ export function useApp() {
 
   return {
     ready, messages, memories, settings, busy, error, speaking, t: strings[settings.lang],
-    send, retry: () => answer(messages), speak, connect, changeSettings, changeMemories, deleteEverything,
+    send, retry: () => answer(messages), speak, hush, connect, changeSettings, changeMemories, deleteEverything,
   };
 }
 

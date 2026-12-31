@@ -1,5 +1,6 @@
 import type { AskError } from './core/providers.ts';
 import type { Lang } from './core/types.ts';
+import type { VoiceProblem } from './useVoice';
 
 const en = {
   menuMemory: 'What I know',
@@ -10,6 +11,14 @@ const en = {
   examples: ['How can I sleep better?', 'Write a leave letter for school', 'Is this message a scam?'],
   typeHere: 'Type here',
   send: 'Send',
+  speakQuestion: 'Ask by voice',
+  stopListening: 'Stop listening',
+  listening: 'Listening…',
+  voiceProblems: {
+    'no-permission': 'Allow the microphone for Ektai in your phone’s settings to ask by voice.',
+    'not-heard': 'I didn’t hear anything. Tap the microphone and try again.',
+    unavailable: 'Asking by voice isn’t working on this phone right now. Please type instead.',
+  } as Record<VoiceProblem, string>,
   thinking: 'Thinking…',
   remembered: 'Remembered',
   tellMore: 'Tell me more',
@@ -67,6 +76,14 @@ const hi: typeof en = {
   examples: ['अच्छी नींद कैसे आए?', 'स्कूल के लिए छुट्टी की अर्ज़ी लिखो', 'क्या यह मैसेज फ्रॉड है?'],
   typeHere: 'यहाँ लिखिए',
   send: 'भेजिए',
+  speakQuestion: 'बोलकर पूछिए',
+  stopListening: 'सुनना बंद करो',
+  listening: 'सुन रहा हूँ…',
+  voiceProblems: {
+    'no-permission': 'बोलकर पूछने के लिए फ़ोन की सेटिंग में Ektai को माइक की इजाज़त दीजिए।',
+    'not-heard': 'कुछ सुनाई नहीं दिया। माइक दबाकर फिर बोलिए।',
+    unavailable: 'इस फ़ोन पर अभी बोलकर नहीं पूछ सकते। लिखकर पूछिए।',
+  },
   thinking: 'सोच रहा हूँ…',
   remembered: 'याद कर लिया',
   tellMore: 'और बताओ',
