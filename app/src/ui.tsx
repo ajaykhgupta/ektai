@@ -21,6 +21,7 @@ export function T({ size = 19, bold, title, tone = color.ink, style, ...rest }:
 const icons = {
   back: 'M15 5l-7 7 7 7',
   check: 'M4 12.5l5 5L20 6.5',
+  flag: 'M6 21V4h11l-2 4.5 2 4.5H6',
   edit: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z',
   mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3',
   stop: 'M7 7h10v10H7z',

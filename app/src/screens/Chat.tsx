@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { reportLink } from '../core/report.ts';
 import type { Message } from '../core/types.ts';
 import { bodySize, Button, color, Icon, IconButton, s, T } from '../ui';
 import type { AppState } from '../useApp';
 import { useVoice } from '../useVoice';
+
+/** Where reports go. The button is hidden until an address is set for the build. */
+const REPORT_EMAIL = process.env.EXPO_PUBLIC_REPORT_EMAIL;
 
 type Props = { app: AppState; onMemory: () => void; onSettings: () => void };
 
@@ -29,6 +33,12 @@ export function Chat({ app, onMemory, onSettings }: Props) {
     voice.start();
   };
 
+  const report = (m: Message) => {
+    const question = messages[messages.indexOf(m) - 1]?.text ?? '';
+    Linking.openURL(reportLink(REPORT_EMAIL!, `Ektai: ${t.report}`, question, m.text))
+      .catch(() => Alert.alert(t.reportFailed));
+  };
+
   const bubble = ({ item: m }: { item: Message }) => {
     if (m.role === 'user') return <View style={c.mine}><T size={size} tone={color.white}>{m.text}</T></View>;
     return (
@@ -43,6 +53,7 @@ export function Chat({ app, onMemory, onSettings }: Props) {
         <View style={c.actions}>
           {m === last && <Button label={t.tellMore} disabled={busy} onPress={() => app.send(t.tellMore)} />}
           <Button label={app.speaking === m.id ? t.stop : t.listen} icon="speak" onPress={() => app.speak(m)} />
+          {REPORT_EMAIL && <IconButton name="flag" label={t.report} onPress={() => report(m)} />}
         </View>
       </View>
     );

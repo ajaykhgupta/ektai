@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { applyReply, parseReply } from './memory.ts';
 import { buildPrompt } from './prompt.ts';
 import { ask, AskFailed, buildCall } from './providers.ts';
+import { reportLink } from './report.ts';
 import type { Memory, Message, Source } from './types.ts';
 
 const chat = (...texts: string[]): Message[] =>
@@ -89,4 +90,13 @@ test('failures become errors the app can explain', async () => {
   await assert.rejects(ask('free', '', prompt), failsWith('free-not-ready'));
   const down = (async () => { throw new TypeError('network'); }) as unknown as typeof fetch;
   await assert.rejects(ask('openai', 'k', prompt, undefined, down), failsWith('offline'));
+});
+
+test('a report carries the question and answer, cut short, in any script', () => {
+  const link = reportLink('help@example.com', 'गलत जवाब', 'A & B?', '😀'.repeat(2000));
+  const params = new URLSearchParams(link.split('?')[1]);
+  assert.ok(link.startsWith('mailto:help@example.com?subject='));
+  assert.equal(params.get('subject'), 'गलत जवाब');
+  assert.match(params.get('body')!, /Q: A & B\?/);
+  assert.equal([...params.get('body')!.matchAll(/😀/gu)].length, 600);
 });
