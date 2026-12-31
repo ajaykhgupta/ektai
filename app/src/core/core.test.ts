@@ -4,6 +4,7 @@ import { applyReply, parseReply } from './memory.ts';
 import { buildPrompt } from './prompt.ts';
 import { ask, AskFailed, buildCall } from './providers.ts';
 import { reportLink } from './report.ts';
+import { isHard } from './route.ts';
 import type { Memory, Message, Source } from './types.ts';
 
 const chat = (...texts: string[]): Message[] =>
@@ -99,4 +100,34 @@ test('a report carries the question and answer, cut short, in any script', () =>
   assert.equal(params.get('subject'), 'गलत जवाब');
   assert.match(params.get('body')!, /Q: A & B\?/);
   assert.equal([...params.get('body')!.matchAll(/😀/gu)].length, 600);
+});
+
+const asking = (...texts: string[]) => ({
+  system: '', turns: texts.map((text, i) => ({ role: i % 2 ? 'assistant' as const : 'user' as const, text })),
+});
+
+test('hard questions are told from everyday ones, in three ways of writing', () => {
+  for (const q of ['Compare FD and RD', 'Papa ke seene mein dard hai', 'यह दवा कब लूँ?', 'मुझे क्यों नींद नहीं आती', 'What is 18% of 2360 plus 40?', 'x'.repeat(300)]) {
+    assert.equal(isHard(asking(q)), true, q);
+  }
+  for (const q of ['Hello', 'What is the capital of France?', 'Aaj khane mein kya banau?', 'शुभ जन्मदिन', 'I live in Rewhyton', 'Meri syntax galat hai']) {
+    assert.equal(isHard(asking(q)), false, q);
+  }
+});
+
+test('a short follow-up is as hard as the question before it', () => {
+  assert.equal(isHard(asking('Compare FD and RD', 'FD is...', 'Tell me more')), true);
+  assert.equal(isHard(asking('Hello', 'Hi!', 'Tell me more')), false);
+});
+
+test('if the stronger model fails, the everyday one answers', async () => {
+  const asked: string[] = [];
+  const hard = asking('Compare FD and RD');
+  const flaky = (async (_: string, init: RequestInit) => {
+    const { model } = JSON.parse(init.body as string);
+    asked.push(model);
+    return asked.length === 1 ? new Response('{}', { status: 404 }) : Response.json({ choices: [{ message: { content: 'ok' } }] });
+  }) as unknown as typeof fetch;
+  assert.equal(await ask('openai', 'k', hard, undefined, flaky), 'ok');
+  assert.deepEqual(asked, ['gpt-6.2-sol', 'gpt-6-luna']);
 });

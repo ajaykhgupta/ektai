@@ -28,8 +28,8 @@ How each unattended work session runs, and what is left for v1. The Notion board
       empty, in English and Hindi, as in the approved design.
 - [x] 12 Report a wrong answer: a flag on each answer that opens an email with the text filled
       in for the person to review and send. Hidden until `EXPO_PUBLIC_REPORT_EMAIL` is set.
-- [ ] 9 Choosing the model: easy questions go to a fast model, hard ones to a stronger one,
-      for each provider with an own key. Needs the model test results for the free models.
+- [x] 9 Choosing the model: easy questions go to a fast model, hard ones to a stronger one,
+      for each provider with an own key. The free server still uses one list for both.
 - [ ] 13 Quality pass: long chats, no internet, very long messages, large text, Hindi
       layout, screen reader labels. Fix what is found.
 - [ ] 14 Drafts of the Play Store listing and privacy policy, in `docs/`.
@@ -49,3 +49,4 @@ How each unattended work session runs, and what is left for v1. The Notion board
 - 2026-12-31: voice questions (not yet tried on a phone); answers shown as plain text; Hinglish
   questions get Hinglish answers.
 - 2026-12-31: report button.
+- 2026-12-31: easy and hard questions go to different models (own keys not tried yet).
