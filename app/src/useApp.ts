@@ -11,6 +11,15 @@ import { strings } from './strings.ts';
 const FREE_URL = process.env.EXPO_PUBLIC_FREE_URL;
 const DEFAULTS: Settings = { lang: 'en', size: 1, source: 'free', keyFrom: null, readAloud: false };
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+async function installId(): Promise<string> {
+  const saved = await loadValue<string>('install');
+  if (saved) return saved;
+  const id = newId();
+  await saveValue('install', id);
+  return id;
+}
+
 const failure = (e: unknown): AskError => (e instanceof AskFailed ? e.code : 'other');
 
 export function useApp() {
@@ -64,7 +73,8 @@ export function useApp() {
     try {
       const key = settings.source === 'free' ? '' : await loadKey();
       if (settings.source !== 'free' && !key) throw new AskFailed('bad-key');
-      const reply = parseReply(await ask(settings.source, key, buildPrompt(history, memories), FREE_URL));
+      const free = { url: FREE_URL, installId: await installId() };
+      const reply = parseReply(await ask(settings.source, key, buildPrompt(history, memories), free));
       if (mine !== round.current) return;
       const next = applyReply(memories, reply, newId);
       if (next.learned.length || reply.forget.length) changeMemories(next.memories);

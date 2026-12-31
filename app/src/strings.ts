@@ -20,6 +20,7 @@ const en = {
   errors: {
     'bad-key': 'Your API key was not accepted. Check it in Settings.',
     limit: 'Today’s limit is used up. Try again later, or check your account.',
+    busy: 'The AI is busy right now. Try again in a minute.',
     offline: 'No internet connection. Your question is saved.',
     'free-not-ready': 'Free answers are not ready yet. For now, connect your own API key in Settings.',
     other: 'Something went wrong. Your question is saved.',
@@ -76,6 +77,7 @@ const hi: typeof en = {
   errors: {
     'bad-key': 'आपकी API key नहीं चली। सेटिंग में देखिए।',
     limit: 'आज की लिमिट पूरी हो गई। बाद में पूछिए, या अपना अकाउंट देखिए।',
+    busy: 'AI पर अभी भीड़ है। एक मिनट बाद फिर कोशिश कीजिए।',
     offline: 'इंटरनेट नहीं है। आपका सवाल सेव है।',
     'free-not-ready': 'फ्री जवाब अभी तैयार नहीं हैं। तब तक सेटिंग में अपनी API key जोड़िए।',
     other: 'कुछ गड़बड़ हो गई। आपका सवाल सेव है।',
