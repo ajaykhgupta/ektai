@@ -9,6 +9,15 @@ export type Reply = {
   forget: string[];
 };
 
+/** Models add markdown even when told not to, and the chat shows plain text. */
+function plain(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/^#{1,6} +/gm, '')
+    .replace(/^( *)[*-] +/gm, '$1• ')
+    .trim();
+}
+
 /** Split a model reply into what the person sees and what we store. */
 export function parseReply(raw: string): Reply {
   const remember: Reply['remember'] = [];
@@ -20,7 +29,7 @@ export function parseReply(raw: string): Reply {
     else forget.push(text);
   }
   // A reply cut off mid-tag must not show the half-written tag.
-  const text = raw.replace(TAG, '').replace(/\[\[(remember|forget)[^\]]*\]?$/, '').trim();
+  const text = plain(raw.replace(TAG, '').replace(/\[\[(remember|forget)[^\]]*\]?$/, ''));
   return { text, remember, forget };
 }
 
