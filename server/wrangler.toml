@@ -1,0 +1,19 @@
+name = "ektai-free"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+MODELS = "prime-intellect/intellect-4:free,nvidia/nemotron-3-ultra-550b-a55b:free,z-ai/glm-5.3:free"
+PER_PHONE = "15"
+PER_NETWORK = "40"
+# OpenRouter allows 50 free requests a day, or 1,000 once $10 of credit was ever bought.
+# A question can take more than one request when a model is busy.
+PER_DAY = "30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ektai-free"
+database_id = "set-after-creating-it"
+
+[triggers]
+crons = ["17 1 * * *"]

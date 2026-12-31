@@ -20,7 +20,7 @@ npm run typecheck && npm test
   person can change or delete them on the "What I know about you" page.
 - `app/src/core/providers.ts` talks to Claude, OpenAI, DeepSeek and OpenRouter with the
   person's own API key, which stays in the phone's encrypted store.
-- The free AI needs a small server that is not built yet. Set `EXPO_PUBLIC_FREE_URL` to
-  its address; it must accept `{messages}` and answer in the chat completions format.
+- `server/` is the free AI: it holds our key, picks a free model and counts questions per
+  day. It is not online yet; `EXPO_PUBLIC_FREE_URL` tells the app its address.
 
 `model-test/` compares free models on real Hindi and Hinglish questions.

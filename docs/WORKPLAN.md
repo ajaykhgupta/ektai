@@ -20,7 +20,7 @@ How each unattended work session runs, and what is left for v1. The Notion board
 
 ## To do
 
-- [ ] 6 Free AI server (`server/`): a small Cloudflare Worker that takes `{messages}` and
+- [x] 6 Free AI server (`server/`): a small Cloudflare Worker that takes `{messages}` and
       answers in the chat completions format. Holds the OpenRouter key as a secret, tries the
       next free model when one is busy, limits each phone to a set number of questions a day,
       caps request size, and stores no messages. Tests run locally; no deploying.
@@ -44,3 +44,4 @@ How each unattended work session runs, and what is left for v1. The Notion board
 ## Log
 
 - 2026-12-31: chat, memory, settings, own API key, automatic checks.
+- 2026-12-31: free AI server, tested locally with stand-in models; not deployed.

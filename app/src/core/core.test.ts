@@ -67,7 +67,7 @@ test('a key is only ever sent to its own provider', () => {
     ['deepseek', 'api.deepseek.com'], ['openrouter', 'openrouter.ai'],
   ];
   for (const [source, host] of hosts) assert.equal(new URL(buildCall(source, 'k', prompt).url).host, host);
-  assert.doesNotMatch(JSON.stringify(buildCall('free', 'secret', prompt, 'https://free.example')), /secret/);
+  assert.doesNotMatch(JSON.stringify(buildCall('free', 'secret', prompt, { url: 'https://free.example', installId: 'phone-1' })), /secret/);
 });
 
 test('answers are read from both API formats', async () => {
@@ -79,6 +79,7 @@ test('answers are read from both API formats', async () => {
 test('failures become errors the app can explain', async () => {
   await assert.rejects(ask('openai', 'k', prompt, undefined, answer(401, {})), failsWith('bad-key'));
   await assert.rejects(ask('openai', 'k', prompt, undefined, answer(429, {})), failsWith('limit'));
+  await assert.rejects(ask('openai', 'k', prompt, undefined, answer(503, {})), failsWith('busy'));
   await assert.rejects(ask('openai', 'k', prompt, undefined, answer(200, { choices: [] })), failsWith('other'));
   await assert.rejects(ask('free', '', prompt), failsWith('free-not-ready'));
   const down = (async () => { throw new TypeError('network'); }) as unknown as typeof fetch;

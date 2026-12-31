@@ -1,6 +1,6 @@
 import type { Prompt, ProviderId, Source } from './types.ts';
 
-export type AskError = 'bad-key' | 'limit' | 'offline' | 'free-not-ready' | 'other';
+export type AskError = 'bad-key' | 'limit' | 'busy' | 'offline' | 'free-not-ready' | 'other';
 
 export class AskFailed extends Error {
   code: AskError;
@@ -19,12 +19,14 @@ const CHAT_APIS: Record<Exclude<ProviderId, 'claude'>, { url: string; model: str
 };
 
 export type Call = { url: string; headers: Record<string, string>; body: unknown };
+/** Where the free AI is, and the random id it counts this phone's questions by. */
+export type Free = { url?: string; installId: string };
 
 /**
  * The request for one provider. The free service speaks the same chat format as
  * the others; our own key for it lives on that server, never in the app.
  */
-export function buildCall(source: Source, key: string, prompt: Prompt, freeUrl?: string): Call {
+export function buildCall(source: Source, key: string, prompt: Prompt, free?: Free): Call {
   const messages = prompt.turns.map((t) => ({ role: t.role, content: t.text }));
   if (source === 'claude') {
     return {
@@ -39,8 +41,8 @@ export function buildCall(source: Source, key: string, prompt: Prompt, freeUrl?:
   }
   const withSystem = [{ role: 'system', content: prompt.system }, ...messages];
   if (source === 'free') {
-    if (!freeUrl) throw new AskFailed('free-not-ready');
-    return { url: freeUrl, headers: {}, body: { messages: withSystem } };
+    if (!free?.url) throw new AskFailed('free-not-ready');
+    return { url: free.url, headers: { 'X-Install-Id': free.installId }, body: { messages: withSystem } };
   }
   const { url, model } = CHAT_APIS[source];
   return { url, headers: { Authorization: `Bearer ${key}` }, body: { model, messages: withSystem } };
@@ -59,13 +61,14 @@ export function readText(source: Source, data: any): string {
 export function errorFor(status: number): AskError {
   if (status === 401 || status === 403) return 'bad-key';
   if (status === 402 || status === 429) return 'limit';
+  if (status === 503 || status === 529) return 'busy';
   return 'other';
 }
 
 export async function ask(
-  source: Source, key: string, prompt: Prompt, freeUrl?: string, doFetch: typeof fetch = fetch,
+  source: Source, key: string, prompt: Prompt, free?: Free, doFetch: typeof fetch = fetch,
 ): Promise<string> {
-  const call = buildCall(source, key, prompt, freeUrl);
+  const call = buildCall(source, key, prompt, free);
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
   try {
