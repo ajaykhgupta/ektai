@@ -32,7 +32,7 @@ How each unattended work session runs, and what is left for v1. The Notion board
       for each provider with an own key. The free server still uses one list for both.
 - [ ] 13 Quality pass: long chats, no internet, very long messages, large text, Hindi
       layout, screen reader labels. Fix what is found.
-- [ ] 14 Drafts of the Play Store listing and privacy policy, in `docs/`.
+- [x] 14 Drafts of the Play Store listing and privacy policy, in `docs/`.
 
 ## Waiting on the owner
 
@@ -50,3 +50,4 @@ How each unattended work session runs, and what is left for v1. The Notion board
   questions get Hinglish answers.
 - 2026-12-31: report button.
 - 2026-12-31: easy and hard questions go to different models (own keys not tried yet).
+- 2026-12-31: unused permissions removed; store listing and privacy policy drafts.

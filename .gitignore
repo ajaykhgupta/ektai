@@ -2,3 +2,4 @@ model-test/results/
 .env
 __pycache__/
 node_modules/
+build/
