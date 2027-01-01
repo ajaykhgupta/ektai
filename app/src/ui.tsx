@@ -15,7 +15,8 @@ export const bodySize = (size: Settings['size']) => [17, 20, 24][size];
 export function T({ size = 19, bold, title, tone = color.ink, style, ...rest }:
   TextProps & { size?: number; bold?: boolean; title?: boolean; tone?: string }) {
   const family = title ? font.title : bold ? font.bold : font.body;
-  return <Text {...rest} style={[{ fontFamily: family, fontSize: size, lineHeight: size * 1.5, color: tone }, style]} />;
+  // Very large phone-wide text still has to fit on buttons, and the app has its own size setting.
+  return <Text maxFontSizeMultiplier={1.4} {...rest} style={[{ fontFamily: family, fontSize: size, lineHeight: size * 1.5, color: tone }, style]} />;
 }
 
 const icons = {
@@ -33,7 +34,7 @@ const icons = {
 
 export function Icon({ name, size = 24, tone = color.ink }: { name: keyof typeof icons; size?: number; tone?: string }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tone}
+    <Svg width={size} height={size} style={{ flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke={tone}
       strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
       <Path d={icons[name]} />
     </Svg>
