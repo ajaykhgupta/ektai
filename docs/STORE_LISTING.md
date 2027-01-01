@@ -31,7 +31,9 @@ Use the free AI with a daily limit, or connect your own API key from Claude, Ope
 DeepSeek or OpenRouter.
 
 PRIVATE BY DESIGN
-No ads, no tracking, no account. Your chat is stored on your phone.
+No ads, no tracking, no account. Your chat history is stored on your phone. To answer you,
+your question and the parts of the chat it needs are sent to the AI company, and some free
+ones may use them to improve their AI.
 
 Ektai uses AI and can be wrong. For health, money or legal matters, check with a professional.
 
@@ -62,7 +64,8 @@ Ektai यानी आसान AI। एक स्क्रीन, एक च�
 फ्री AI रोज़ की लिमिट के साथ, या Claude, OpenAI, DeepSeek और OpenRouter की अपनी API key।
 
 आपकी बातें आपकी
-न विज्ञापन, न ट्रैकिंग, न अकाउंट। आपकी चैट आपके फ़ोन में रहती है।
+न विज्ञापन, न ट्रैकिंग, न अकाउंट। पुरानी चैट आपके फ़ोन में सेव रहती है। जवाब देने के लिए आपका सवाल और
+चैट का ज़रूरी हिस्सा AI कंपनी को भेजा जाता है, और कुछ फ्री कंपनियाँ इससे अपना AI बेहतर बना सकती हैं।
 
 Ektai AI से चलता है और गलत हो सकता है। सेहत, पैसे या कानून की बात में जानकार से ज़रूर पूछिए।
 
@@ -70,10 +73,10 @@ Ektai AI से चलता है और गलत हो सकता है�
 
 | Question | Answer |
 | --- | --- |
-| Data collected | Messages (to answer the question); a random app id (daily limit) |
-| Data shared | Messages, with the AI company that answers |
+| Data collected | Messages and what Ektai remembers about the person (to answer); a random app id and a scrambled internet address (daily limit, free AI only) |
+| Data shared | Messages and what Ektai remembers, with OpenRouter or the chosen AI company |
 | Encrypted on the way | Yes |
-| Can people ask for deletion | Yes, in the app |
+| Can people ask for deletion | Yes, in the app for what is on the phone; daily counts delete themselves. Copies at AI companies follow those companies' policies |
 | Ads or analytics | None |
 
 The owner should check each answer against Google's definitions when filling in the form.

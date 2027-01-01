@@ -22,12 +22,12 @@ that backup.
 Ektai sends your question, the recent part of your chat, older messages on the same
 subject, and what it remembers about you, so the AI can answer.
 
-- **Free AI:** this goes through our server to OpenRouter, which passes it to the company
-  running the AI model. Our server does not store it. Those companies follow their own
+- **Free AI:** this goes through our server, hosted by Cloudflare, to OpenRouter, which
+  passes it to the company running the AI model. Our server does not store it. Those companies follow their own
   policies, and some may keep free questions or use them to improve their AI.
 - **Your own API key:** this goes straight from your phone to the company you chose
-  (Anthropic, OpenAI, DeepSeek or OpenRouter), under your agreement with them. Our server
-  is not involved.
+  (Anthropic, OpenAI, DeepSeek or OpenRouter), under your agreement with them. OpenRouter
+  passes it on to the company running the AI model. Our server is not involved.
 
 Please do not type passwords, card numbers or ID numbers into the chat.
 
@@ -42,6 +42,9 @@ deleted within three days.
 When you tap the microphone, your phone's own speech service (on most Android phones,
 Google's) turns your voice into text. It may process the sound on its servers under its own
 policy. Ektai receives only the text and keeps no recording.
+
+When an answer is read aloud, its text goes to your phone's text-to-speech service, which
+may also work online under its own policy.
 
 ## Reporting a wrong answer
 
