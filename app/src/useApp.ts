@@ -1,8 +1,9 @@
 import * as Speech from 'expo-speech';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { applyReply, parseReply } from './core/memory.ts';
 import { buildPrompt } from './core/prompt.ts';
 import { ask, AskFailed, type AskError } from './core/providers.ts';
+import { speechPieces } from './core/speech.ts';
 import type { Memory, Message, ProviderId, Settings } from './core/types.ts';
 import { deleteKey, loadKey, saveKey } from './secrets';
 import { addMessage, clearAll, loadMessages, loadValue, saveValue } from './storage';
@@ -22,14 +23,29 @@ async function installId(): Promise<string> {
 
 const failure = (e: unknown): AskError => (e instanceof AskFailed ? e.code : 'other');
 
+/**
+ * State that is also readable at once. An answer can take many seconds, and by
+ * then the person may have edited a memory or changed a setting; the code after
+ * the wait must see what is true now, not what was true when it started.
+ */
+function useLive<T>(initial: T) {
+  const [value, setValue] = useState(initial);
+  const live = useRef(value);
+  const set = useRef((next: T) => {
+    live.current = next;
+    setValue(next);
+  }).current;
+  return [value, live, set] as const;
+}
+
 export function useApp() {
   const [ready, setReady] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [memories, setMemories] = useState<Memory[]>([]);
-  const [settings, setSettings] = useState(DEFAULTS);
-  const [busy, setBusy] = useState(false);
+  const [messages, liveMessages, setMessages] = useLive<Message[]>([]);
+  const [memories, liveMemories, setMemories] = useLive<Memory[]>([]);
+  const [settings, liveSettings, setSettings] = useLive<Settings>(DEFAULTS);
+  const [busy, liveBusy, setBusy] = useLive(false);
   const [error, setError] = useState<AskError | null>(null);
-  const [speaking, setSpeaking] = useState<number | null>(null);
+  const [speaking, liveSpeaking, setSpeaking] = useLive<number | null>(null);
   // Raised when all data is deleted, so a reply still on its way is dropped.
   const round = useRef(0);
 
@@ -45,66 +61,80 @@ export function useApp() {
     })();
   }, []);
 
-  const changeSettings = useCallback((change: Partial<Settings>) => {
-    const next = { ...settings, ...change };
-    setSettings(next);
-    saveValue('settings', next);
-  }, [settings]);
+  const changeSettings = (change: Partial<Settings>) => {
+    setSettings({ ...liveSettings.current, ...change });
+    saveValue('settings', liveSettings.current);
+  };
 
-  const changeMemories = useCallback((next: Memory[]) => {
-    setMemories(next);
-    saveValue('memories', next);
-  }, []);
+  const changeMemories = (change: (now: Memory[]) => Memory[]) => {
+    setMemories(change(liveMemories.current));
+    saveValue('memories', liveMemories.current);
+  };
 
-  const speak = useCallback((m: Message) => {
-    Speech.stop();
-    if (speaking === m.id) return setSpeaking(null);
-    const done = () => setSpeaking((now) => (now === m.id ? null : now));
-    setSpeaking(m.id);
-    Speech.speak(m.text, {
-      language: /[\u0900-\u097F]/.test(m.text) ? 'hi-IN' : 'en-IN', onDone: done, onStopped: done, onError: done,
-    });
-  }, [speaking]);
-
-  const hush = useCallback(() => {
-    Speech.stop();
+  const hush = () => {
     setSpeaking(null);
-  }, []);
+    Speech.stop();
+  };
 
-  const answer = useCallback(async (history: Message[]) => {
+  const speak = (m: Message) => {
+    const again = liveSpeaking.current === m.id;
+    hush();
+    const pieces = speechPieces(m.text);
+    if (again || !pieces.length) return;
+    setSpeaking(m.id);
+    const done = () => { if (liveSpeaking.current === m.id) setSpeaking(null); };
+    const language = /[\u0900-\u097F]/.test(m.text) ? 'hi-IN' : 'en-IN';
+    pieces.forEach((piece, i) => {
+      Speech.speak(piece, { language, onDone: i === pieces.length - 1 ? done : undefined, onError: done });
+    });
+  };
+
+  /** Answer the last question in the chat. */
+  const answer = async () => {
+    if (liveBusy.current) return;
     const mine = round.current;
+    const gone = () => mine !== round.current;
     setBusy(true);
     setError(null);
     try {
-      const key = settings.source === 'free' ? '' : await loadKey();
-      if (settings.source !== 'free' && !key) throw new AskFailed('bad-key');
+      const { source } = liveSettings.current;
+      const key = source === 'free' ? '' : await loadKey();
+      if (source !== 'free' && !key) throw new AskFailed('bad-key');
       const free = { url: FREE_URL, installId: await installId() };
-      const reply = parseReply(await ask(settings.source, key, buildPrompt(history, memories), free));
-      if (mine !== round.current) return;
-      const next = applyReply(memories, reply, newId);
-      if (next.learned.length || reply.forget.length) changeMemories(next.memories);
-      const text = reply.text || strings[settings.lang].remembered;
-      const saved = await addMessage({ role: 'assistant', text, at: Date.now(), learned: next.learned });
-      setMessages([...history, saved]);
-      if (settings.readAloud) speak(saved);
+      const prompt = buildPrompt(liveMessages.current, liveMemories.current);
+      const reply = parseReply(await ask(source, key, prompt, free));
+      if (gone()) return;
+      const { memories: next, learned } = applyReply(liveMemories.current, reply, newId);
+      if (learned.length || reply.forget.length) changeMemories(() => next);
+      const text = reply.text || strings[liveSettings.current.lang].remembered;
+      const saved = await addMessage({ role: 'assistant', text, at: Date.now(), learned });
+      if (gone()) return;
+      setMessages([...liveMessages.current, saved]);
+      if (liveSettings.current.readAloud) speak(saved);
     } catch (e) {
-      if (mine === round.current) setError(failure(e));
+      if (!gone()) setError(failure(e));
     } finally {
-      if (mine === round.current) setBusy(false);
+      if (!gone()) setBusy(false);
     }
-  }, [settings, memories, changeMemories, speak]);
+  };
 
-  const send = useCallback(async (text: string) => {
+  const sending = useRef(false);
+  const send = async (text: string) => {
     const question = text.trim();
-    if (!question || busy) return;
-    const saved = await addMessage({ role: 'user', text: question, at: Date.now() });
-    const history = [...messages, saved];
-    setMessages(history);
-    await answer(history);
-  }, [busy, messages, answer]);
+    // Two quick taps must not send the question twice.
+    if (!question || liveBusy.current || sending.current) return;
+    sending.current = true;
+    try {
+      const saved = await addMessage({ role: 'user', text: question, at: Date.now() });
+      setMessages([...liveMessages.current, saved]);
+    } finally {
+      sending.current = false;
+    }
+    await answer();
+  };
 
   /** Try the key with a tiny question before keeping it. */
-  const connect = useCallback(async (provider: ProviderId, key: string): Promise<AskError | null> => {
+  const connect = async (provider: ProviderId, key: string): Promise<AskError | null> => {
     try {
       await ask(provider, key, { system: 'Reply with OK.', turns: [{ role: 'user', text: 'Hi' }] });
       await saveKey(key);
@@ -114,24 +144,24 @@ export function useApp() {
     } catch (e) {
       return failure(e);
     }
-  }, [changeSettings]);
+  };
 
-  const deleteEverything = useCallback(async () => {
+  const deleteEverything = async () => {
     round.current += 1;
-    Speech.stop();
+    hush();
     await Promise.all([clearAll(), deleteKey()]);
     setMessages([]);
     setMemories([]);
-    setSettings({ ...DEFAULTS, lang: settings.lang, size: settings.size });
-    await saveValue('settings', { ...DEFAULTS, lang: settings.lang, size: settings.size });
+    const { lang, size } = liveSettings.current;
+    setSettings(DEFAULTS);
+    changeSettings({ lang, size });
     setBusy(false);
     setError(null);
-    setSpeaking(null);
-  }, [settings]);
+  };
 
   return {
     ready, messages, memories, settings, busy, error, speaking, t: strings[settings.lang],
-    send, retry: () => answer(messages), speak, hush, connect, changeSettings, changeMemories, deleteEverything,
+    send, retry: answer, speak, hush, connect, changeSettings, changeMemories, deleteEverything,
   };
 }
 

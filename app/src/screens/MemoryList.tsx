@@ -7,18 +7,22 @@ import type { AppState } from '../useApp';
 export function MemoryList({ app, onBack }: { app: AppState; onBack: () => void }) {
   const { t, memories, changeMemories, settings } = app;
   const [editing, setEditing] = useState<Memory | null>(null);
-  const [before, setBefore] = useState<Memory[] | null>(null);
+  const [removed, setRemoved] = useState<{ memory: Memory; at: number } | null>(null);
   const size = bodySize(settings.size);
 
   const save = () => {
     const text = editing?.text.trim();
-    if (text) changeMemories(memories.map((m) => (m.id === editing!.id ? { ...m, text } : m)));
+    if (text) changeMemories((now) => now.map((m) => (m.id === editing!.id ? { ...m, text } : m)));
     setEditing(null);
-    setBefore(null);
+    setRemoved(null);
   };
   const remove = (m: Memory) => {
-    setBefore(memories);
-    changeMemories(memories.filter((x) => x !== m));
+    setRemoved({ memory: m, at: memories.indexOf(m) });
+    changeMemories((now) => now.filter((x) => x.id !== m.id));
+  };
+  const undo = ({ memory, at }: NonNullable<typeof removed>) => {
+    changeMemories((now) => [...now.slice(0, at), memory, ...now.slice(at)]);
+    setRemoved(null);
   };
 
   const row = (m: Memory) => (
@@ -26,12 +30,12 @@ export function MemoryList({ app, onBack }: { app: AppState; onBack: () => void 
       {editing?.id === m.id ? (
         <>
           <TextInput autoFocus value={editing.text} onChangeText={(text) => setEditing({ ...m, text })}
-            onSubmitEditing={save} accessibilityLabel={t.edit} style={[s.input, { flex: 1, minWidth: 0, fontSize: size }]} />
+            multiline maxLength={200} accessibilityLabel={t.edit} style={[s.input, { flex: 1, minWidth: 0, fontSize: size }]} />
           <Button filled label={t.save} onPress={save} />
         </>
       ) : (
         <>
-          <T size={size} style={{ flex: 1 }}>{m.text}</T>
+          <T size={size} style={{ flex: 1, minWidth: 0 }}>{m.text}</T>
           <IconButton name="edit" label={`${t.edit}: ${m.text}`} onPress={() => setEditing(m)} />
           <IconButton name="trash" label={`${t.delete}: ${m.text}`} onPress={() => remove(m)} />
         </>
@@ -54,10 +58,10 @@ export function MemoryList({ app, onBack }: { app: AppState; onBack: () => void 
           );
         })}
       </ScrollView>
-      {before && (
+      {removed && (
         <View style={c.undo} accessibilityLiveRegion="polite">
           <T size={18} tone={color.white} style={{ flex: 1 }}>{t.deleted}</T>
-          <Button label={t.undo} onPress={() => { changeMemories(before); setBefore(null); }} />
+          <Button label={t.undo} onPress={() => undo(removed)} />
         </View>
       )}
     </View>

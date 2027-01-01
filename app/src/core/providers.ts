@@ -1,7 +1,7 @@
 import { isHard } from './route.ts';
 import type { Prompt, ProviderId, Source } from './types.ts';
 
-export type AskError = 'bad-key' | 'limit' | 'busy' | 'offline' | 'free-not-ready' | 'other';
+export type AskError = 'bad-key' | 'limit' | 'busy' | 'slow' | 'offline' | 'free-not-ready' | 'other';
 
 export class AskFailed extends Error {
   code: AskError;
@@ -77,24 +77,23 @@ export function errorFor(status: number): AskError {
 }
 
 export async function ask(
-  source: Source, key: string, prompt: Prompt, free?: Free, doFetch: typeof fetch = fetch,
+  source: Source, key: string, prompt: Prompt, free?: Free, doFetch: typeof fetch = fetch, timeout = TIMEOUT_MS,
 ): Promise<string> {
   const hard = source !== 'free' && isHard(prompt);
   try {
-    return await askOnce(buildCall(source, key, prompt, free, hard), source, doFetch);
+    return await askOnce(buildCall(source, key, prompt, free, hard), source, doFetch, timeout);
   } catch (e) {
     // The stronger model may be busy or not open to this account; the everyday one still answers.
-    if (!hard || (e instanceof AskFailed && e.code === 'offline')) throw e;
-    return askOnce(buildCall(source, key, prompt, free), source, doFetch);
+    if (!hard || (e instanceof AskFailed && (e.code === 'offline' || e.code === 'slow'))) throw e;
+    return askOnce(buildCall(source, key, prompt, free), source, doFetch, timeout);
   }
 }
 
-async function askOnce(call: Call, source: Source, doFetch: typeof fetch): Promise<string> {
+async function askOnce(call: Call, source: Source, doFetch: typeof fetch, timeout: number): Promise<string> {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => stop.abort(), timeout);
   try {
     let response: Response;
-    let data: unknown;
     try {
       response = await doFetch(call.url, {
         method: 'POST',
@@ -102,12 +101,16 @@ async function askOnce(call: Call, source: Source, doFetch: typeof fetch): Promi
         body: JSON.stringify(call.body),
         signal: stop.signal,
       });
-      data = response.ok ? await response.json() : null;
     } catch {
-      throw new AskFailed('offline');
+      throw new AskFailed(stop.signal.aborted ? 'slow' : 'offline');
     }
     if (!response.ok) throw new AskFailed(errorFor(response.status));
-    const text = readText(source, data);
+    let text: string;
+    try {
+      text = readText(source, await response.json());
+    } catch {
+      throw new AskFailed(stop.signal.aborted ? 'slow' : 'other');
+    }
     if (!text.trim()) throw new AskFailed('other');
     return text;
   } finally {

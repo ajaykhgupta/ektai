@@ -5,6 +5,7 @@ import { buildPrompt } from './prompt.ts';
 import { ask, AskFailed, buildCall } from './providers.ts';
 import { reportLink } from './report.ts';
 import { isHard } from './route.ts';
+import { speechPieces } from './speech.ts';
 import type { Memory, Message, Source } from './types.ts';
 
 const chat = (...texts: string[]): Message[] =>
@@ -130,4 +131,24 @@ test('if the stronger model fails, the everyday one answers', async () => {
   }) as unknown as typeof fetch;
   assert.equal(await ask('openai', 'k', hard, undefined, flaky), 'ok');
   assert.deepEqual(asked, ['gpt-6.2-sol', 'gpt-6-luna']);
+});
+
+test('a slow answer is not mistaken for no internet, nor a broken one', async () => {
+  const hangs = ((_: string, init: RequestInit) => new Promise((_ok, no) => {
+    init.signal!.addEventListener('abort', () => no(new DOMException('', 'AbortError')));
+  })) as unknown as typeof fetch;
+  await assert.rejects(ask('openai', 'k', prompt, undefined, hangs, 20), failsWith('slow'));
+  const broken = (async () => new Response('<html>')) as unknown as typeof fetch;
+  await assert.rejects(ask('openai', 'k', prompt, undefined, broken), failsWith('other'));
+});
+
+test('long answers are spoken in pieces, with nothing lost', () => {
+  const squash = (s: string) => s.replace(/\s/g, '');
+  for (const text of ['यह एक वाक्य है। '.repeat(600), 'Word '.repeat(2000), 'x'.repeat(7000), '😀'.repeat(4000)]) {
+    const pieces = speechPieces(text);
+    assert.ok(pieces.length > 1 && pieces.every((p) => p.length <= 3000 && p.isWellFormed()));
+    assert.equal(squash(pieces.join('')), squash(text));
+  }
+  assert.deepEqual(speechPieces('Hi'), ['Hi']);
+  assert.deepEqual(speechPieces('  '), []);
 });
