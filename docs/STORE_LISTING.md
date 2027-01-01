@@ -83,7 +83,7 @@ The owner should check each answer against Google's definitions when filling in 
 
 ## Still needed
 
-- Screenshots from a real phone, a 512 px icon and a 1024 x 500 banner
+- Screenshots from a real phone (the icon and banner are in `design/store/`)
 - An address where the privacy policy is published, and a contact email
 - `EXPO_PUBLIC_REPORT_EMAIL` set, since Google expects AI apps to offer a way to report answers
 - A signing key for the store; the APK from GitHub uses a test key

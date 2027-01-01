@@ -54,3 +54,4 @@ How each unattended work session runs, and what is left for v1. The Notion board
 - 2027-01-01: quality pass: long links no longer hide text, slow answers are told apart from no
   internet, edits made while an answer is on its way are kept, long answers can be read aloud,
   and every pull request now runs the APK on two Android emulators.
+- 2027-01-01: app icon, store icon and banner, and a one-page website in `site/` (not online).
