@@ -73,6 +73,13 @@ def launch():
     adb("shell", "am", "start", "-W", "-n", f"{APP}/.MainActivity")
 
 
+def close_keyboard():
+    # Back closes the keyboard, but would leave the page if none is open.
+    if b"mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(1)
+
+
 def scroll_down():
     w, h = map(int, re.findall(r"\d+", adb("shell", "wm", "size").decode())[:2])
     adb("shell", "input", "swipe", str(w // 2), str(h * 3 // 4), str(w // 2), str(h // 4), "300")
@@ -97,6 +104,7 @@ ok("a question that cannot be answered is explained")
 
 launch()
 wait("You: How can I sleep better?")
+wait("was not answered yet")
 ok("the chat is still there after closing the app")
 
 tap("Type here")
@@ -105,7 +113,7 @@ shot("3-keyboard-open")
 tap("Send")
 wait("You: Hello from Android")
 ok("typing works and the keyboard does not cover Send")
-adb("shell", "input", "keyevent", "111")  # Escape: closes the keyboard
+close_keyboard()
 
 tap("Ask by voice")
 words, _, _ = wait("record audio", "Asking by voice", "Stop listening", "Listening")
@@ -123,8 +131,7 @@ wait("Who answers")
 tap("Your own API key")
 tap("Paste it here")
 type_words("made-up-key")
-adb("shell", "input", "keyevent", "111")
-time.sleep(1)
+close_keyboard()
 if not any(w == "Connect" for w, _, _ in screen()):
     scroll_down()
 tap("Connect")

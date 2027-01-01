@@ -40,7 +40,7 @@ export function Chat({ app, onMemory, onSettings }: Props) {
       {busy && <T size={size} tone={color.quiet} accessibilityLiveRegion="polite">{t.thinking}</T>}
       {waiting && (
         <View style={c.problem} accessibilityLiveRegion="polite">
-          <T size={size - 1}>{t.errors[error ?? 'other']}</T>
+          <T size={size - 1}>{error ? t.errors[error] : t.unanswered}</T>
           <View style={c.actions}>
             {(error === 'bad-key' || error === 'free-not-ready')
               && <Button filled label={t.openSettings} onPress={onSettings} />}

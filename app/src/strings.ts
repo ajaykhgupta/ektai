@@ -27,6 +27,7 @@ const en = {
   reportFailed: 'No email app found on this phone.',
   listen: 'Listen',
   stop: 'Stop',
+  unanswered: 'This question was not answered yet.',
   tryAgain: 'Try again',
   openSettings: 'Open settings',
   errors: {
@@ -96,6 +97,7 @@ const hi: typeof en = {
   reportFailed: 'इस फ़ोन पर कोई ईमेल ऐप नहीं मिला।',
   listen: 'सुनाओ',
   stop: 'रोको',
+  unanswered: 'इस सवाल का जवाब अभी नहीं आया है।',
   tryAgain: 'फिर कोशिश करो',
   openSettings: 'सेटिंग खोलो',
   errors: {
