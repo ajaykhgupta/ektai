@@ -48,7 +48,14 @@ def wait(*options, seconds=40):
     seen = []
     while time.time() < end:
         seen = screen()
+        stuck = next((w for w, _, _ in seen if "isn't responding" in w), None)
+        if stuck and "Ektai" in stuck:
+            shot("failed")
+            raise SystemExit(f"FAILED: {stuck}")
         for words, x, y in seen:
+            # A slow emulator's own launcher can hang and cover the app: let it catch up.
+            if stuck and words == "Wait":
+                adb("shell", "input", "tap", str(x), str(y))
             if any(o in words for o in options):
                 return words, x, y
         time.sleep(1)
